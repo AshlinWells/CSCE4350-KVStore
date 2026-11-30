@@ -124,3 +124,21 @@ class Database:
             return -2
 
         return math.ceil(remaining)
+
+    # Retrieve unexpired keys within an inclusive range.
+    def range_keys(self, start, end):
+        results = []
+
+        for key in self.index.keys():
+            if not self.exists(key):
+                continue
+
+            if start != "" and key < start:
+                continue
+
+            if end != "" and key > end:
+                continue
+
+            results.append(key)
+
+        return sorted(results)

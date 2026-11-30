@@ -50,3 +50,7 @@ class Index:
 
         self.entries.pop(position)
         return True
+
+    # Return all keys stored in the index.
+    def keys(self):
+        return [key for key, _ in self.entries]

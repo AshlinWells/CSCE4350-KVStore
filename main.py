@@ -82,6 +82,15 @@ def main():
         elif command == "TTL" and len(args) == 1:
             print(database.ttl(args[0]), flush=True)
 
+        # Retrieve keys within a lexicographical range.
+        elif command == "RANGE" and len(args) == 2:
+            keys = database.range_keys(args[0], args[1])
+
+            for key in keys:
+                print(key, flush=True)
+
+            print("END", flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 
