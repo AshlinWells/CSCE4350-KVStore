@@ -171,6 +171,71 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(recovered.range_keys("", ""), [])
 
+    # Verify deleted keys do not reappear after restarting.
+    def test_persistent_deletion(self):
+        self.database.set("pet", "dog")
+        self.database.delete("pet")
+
+        recovered = Database(self.filename)
+
+        self.assertIsNone(recovered.get("pet"))
+
+    # Verify expiration continues across restarts.
+    def test_persistent_expiration(self):
+        with patch("database.time.time", return_value=1000):
+            self.database.set("pet", "dog")
+            self.database.expire("pet", 10)
+
+        with patch("database.time.time", return_value=1011):
+            recovered = Database(self.filename)
+
+            self.assertFalse(recovered.exists("pet"))
+            self.assertEqual(recovered.ttl("pet"), -2)
+
+    # Verify incomplete log records are discarded after a crash.
+    def test_incomplete_log_recovery(self):
+        self.database.set("pet", "dog")
+        original_size = self.filename.stat().st_size
+
+        with self.filename.open("ab") as file:
+            file.write(b'[["SET", "incomplete", "value"')
+
+        recovered = Database(self.filename)
+
+        self.assertEqual(recovered.get("pet"), "dog")
+        self.assertIsNone(recovered.get("incomplete"))
+        self.assertEqual(self.filename.stat().st_size, original_size)
+
+    # Verify rollback preserves hashes and lists.
+    def test_collection_rollback(self):
+        self.database.hset("student", "school", "UNT")
+        self.database.rpush("queue", ["dog", "cat"])
+
+        self.database.begin()
+        self.database.hset("student", "school", "TAMU")
+        self.database.lpop("queue")
+        self.database.abort()
+
+        self.assertEqual(self.database.hget("student", "school"), "UNT")
+
+        self.assertEqual(
+            self.database.lrange("queue", 0, -1),
+            ["dog", "cat"],
+        )
+
+    # Verify FLUSHDB can be rolled back.
+    def test_flushdb_rollback(self):
+        self.database.set("pet", "dog")
+
+        self.database.begin()
+        self.database.flushdb()
+
+        self.assertFalse(self.database.exists("pet"))
+
+        self.database.abort()
+
+        self.assertEqual(self.database.get("pet"), "dog")
+
 
 if __name__ == "__main__":
     unittest.main()
