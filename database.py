@@ -306,8 +306,44 @@ class Database:
 
         if items:
             self.write_collection(key, "list", items)
-        
+
         else:
             self.delete(key)
 
         return value
+
+    # Change an integer value by the specified amount.
+    def change_counter(self, key, amount):
+        value = self.get(key)
+
+        if value is None:
+            number = 0
+
+        elif isinstance(value, str):
+            number = int(value)
+
+        else:
+            raise ValueError("wrong data type")
+
+        number += amount
+
+        # Preserve the existing expiration deadline.
+        deadline = self.expirations.get(key)
+        operations = [["SET", key, str(number)]]
+
+        if deadline is not None:
+            operations.append(["EXPIRE", key, deadline])
+
+        self.write(operations)
+
+        return number
+
+    # Increase a counter by one.
+    def incr(self, key):
+
+        return self.change_counter(key, 1)
+
+    # Decrease a counter by one.
+    def decr(self, key):
+
+        return self.change_counter(key, -1)

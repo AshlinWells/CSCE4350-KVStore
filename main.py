@@ -206,6 +206,19 @@ def main():
             except ValueError:
                 print("ERROR wrong data type", flush=True)
 
+        # Handle integer counter commands.
+        elif command in ("INCR", "DECR") and len(args) == 1:
+            try:
+                if command == "INCR":
+                    result = database.incr(args[0])
+                else:
+                    result = database.decr(args[0])
+
+                print(result, flush=True)
+
+            except ValueError:
+                print("ERROR value is not an integer", flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 
