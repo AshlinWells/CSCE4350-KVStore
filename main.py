@@ -44,6 +44,16 @@ def main():
             value = database.get(args[0])
             print("" if value is None else value, flush=True)
 
+        # Delete a key and return whether it was removed.
+        elif command == "DEL" and len(args) == 1:
+            deleted = database.delete(args[0])
+            print(int(deleted), flush=True)
+
+        # Check whether a key exists.
+        elif command == "EXISTS" and len(args) == 1:
+            exists = database.exists(args[0])
+            print(int(exists), flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 

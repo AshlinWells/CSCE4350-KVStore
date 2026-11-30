@@ -27,6 +27,9 @@ class Database:
         if command == "SET":
             self.index.set(key, value)
 
+        elif command == "DEL":
+            self.index.delete(key)
+
         # Generate exception for unsupported operations.
         else:
             raise ValueError(f"Unknown log operation: {command}")
@@ -41,3 +44,19 @@ class Database:
     # Retrieve the value for a key.
     def get(self, key):
         return self.index.get(key)
+
+    # Check whether a key exists.
+    def exists(self, key):
+        return self.index.exists(key)
+
+    # Persist a deletion before removing the key from memory.
+    def delete(self, key):
+
+        if not self.index.exists(key):
+            return False
+
+        operation = ["DEL", key, None]
+        self.storage.append([operation])
+        self.apply(operation)
+
+        return True

@@ -36,3 +36,17 @@ class Index:
             return None
 
         return self.entries[position][1]
+
+    # Check whether a key exists in memory.
+    def exists(self, key):
+        return self.find(key) != -1
+
+    # Remove a key-value pair from memory.
+    def delete(self, key):
+        position = self.find(key)
+
+        if position == -1:
+            return False
+
+        self.entries.pop(position)
+        return True
