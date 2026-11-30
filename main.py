@@ -67,6 +67,21 @@ def main():
             for value in values:
                 print("nil" if value is None else value, flush=True)
 
+        # Set an expiration time in seconds.
+        elif command == "EXPIRE" and len(args) == 2:
+            try:
+                seconds = int(args[1])
+            except ValueError:
+                print("ERROR invalid expiration time", flush=True)
+                continue
+
+            expired = database.expire(args[0], seconds)
+            print(int(expired), flush=True)
+
+        # Retrieve the remaining lifetime of a key.
+        elif command == "TTL" and len(args) == 1:
+            print(database.ttl(args[0]), flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 

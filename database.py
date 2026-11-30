@@ -1,6 +1,8 @@
 # database.py coordinates database operations
 # Connects memory and persistent storage.
 
+import math
+import time
 
 from index import Index
 from storage import Storage
@@ -14,6 +16,7 @@ class Database:
 
     def __init__(self, filename="data.db"):
         self.index = Index()
+        self.expirations = Index()
         self.storage = Storage(filename)
 
         for operation in self.storage.replay():
@@ -26,9 +29,14 @@ class Database:
 
         if command == "SET":
             self.index.set(key, value)
+            self.expirations.delete(key)
 
         elif command == "DEL":
             self.index.delete(key)
+            self.expirations.delete(key)
+
+        elif command == "EXPIRE":
+            self.expirations.set(key, value)
 
         # Generate exception for unsupported operations.
         else:
@@ -41,18 +49,19 @@ class Database:
         self.storage.append([operation])
         self.apply(operation)
 
-    # Retrieve the value for a key.
+    # Retrieve the value if the key has not expired.
     def get(self, key):
+        self.check_expiration(key)
         return self.index.get(key)
 
-    # Check whether a key exists.
+    # Check whether an unexpired key exists.
     def exists(self, key):
+        self.check_expiration(key)
         return self.index.exists(key)
 
     # Persist a deletion before removing the key from memory.
     def delete(self, key):
-
-        if not self.index.exists(key):
+        if not self.exists(key):
             return False
 
         operation = ["DEL", key, None]
@@ -76,3 +85,42 @@ class Database:
     # Retrieve multiple values in the requested order.
     def mget(self, keys):
         return [self.get(key) for key in keys]
+
+    # Remove expired keys when they are accessed.
+    def check_expiration(self, key):
+        deadline = self.expirations.get(key)
+
+        if deadline is not None and time.time() >= deadline:
+            self.index.delete(key)
+            self.expirations.delete(key)
+
+    # Assign an expiration deadline to an existing key.
+    def expire(self, key, seconds):
+        if not self.exists(key):
+            return False
+
+        deadline = time.time() + seconds
+        operation = ["EXPIRE", key, deadline]
+
+        self.storage.append([operation])
+        self.apply(operation)
+
+        return True
+
+    # Return the remaining lifetime of a key.
+    def ttl(self, key):
+        if not self.exists(key):
+            return -2
+
+        deadline = self.expirations.get(key)
+
+        if deadline is None:
+            return -1
+
+        remaining = deadline - time.time()
+
+        if remaining <= 0:
+            self.check_expiration(key)
+            return -2
+
+        return math.ceil(remaining)
