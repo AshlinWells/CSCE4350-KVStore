@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Database runtime file
+data.db
+
+# Gradebot executable
+gradebot.exe

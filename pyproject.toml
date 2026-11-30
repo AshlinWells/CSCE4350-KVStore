@@ -1,0 +1,10 @@
+# pyproject.toml configures code quality standards
+# Configurable file format, not executable Python code. 
+
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

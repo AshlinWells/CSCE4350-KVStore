@@ -1,0 +1,52 @@
+# main.py recieves commands and returns the results.
+# Provides command line interface between the user, Gradebot,
+# and the database engine.
+
+
+import shlex
+import sys
+
+from database import Database
+
+
+# Create database object.
+# Automatically intializes storage and recovers previously saved data.
+def main():
+    database = Database()
+
+    # Read input.
+    for line in sys.stdin:
+        # Parsing commands.
+        # Prevents malformed input from crashing the program.
+        try:
+            parts = shlex.split(line)
+
+        except ValueError:
+            print("ERROR invalid input", flush=True)
+            continue
+
+        if not parts:
+            continue
+
+        command = parts[0].upper()
+        args = parts[1:]
+
+        if command == "EXIT" and not args:
+            break
+
+        # Two arguments:key and value.
+        if command == "SET" and len(args) == 2:
+            database.set(args[0], args[1])
+            print("OK", flush=True)
+
+        # One argument: key.
+        elif command == "GET" and len(args) == 1:
+            value = database.get(args[0])
+            print("" if value is None else value, flush=True)
+
+        else:
+            print("ERROR invalid command or arguments", flush=True)
+
+
+if __name__ == "__main__":
+    main()
