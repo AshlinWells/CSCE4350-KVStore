@@ -42,6 +42,7 @@ class Storage:
                     file.truncate(start)
                     file.flush()
                     os.fsync(file.fileno())
+
                     break
 
                 yield from json.loads(line)

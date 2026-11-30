@@ -39,6 +39,7 @@ class Index:
 
     # Check whether a key exists in memory.
     def exists(self, key):
+
         return self.find(key) != -1
 
     # Remove a key-value pair from memory.
@@ -49,8 +50,10 @@ class Index:
             return False
 
         self.entries.pop(position)
+
         return True
 
     # Return all keys stored in the index.
     def keys(self):
+
         return [key for key, _ in self.entries]

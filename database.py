@@ -48,6 +48,7 @@ class Database:
 
     # Persist immediately unless a transaction is active.
     def write(self, operations):
+
         if self.pending_operations is None:
             self.storage.append(operations)
 
@@ -56,6 +57,29 @@ class Database:
 
         for operation in operations:
             self.apply(operation)
+
+    # Retrieve a collection and validate its data type.
+    def get_collection(self, key, collection_type):
+        value = self.get(key)
+
+        if value is None:
+            return []
+
+        if not isinstance(value, list) or value[0] != collection_type:
+            raise ValueError("wrong data type")
+
+        return value[1]
+
+    # Save a collection while preserving its expiration deadline.
+    def write_collection(self, key, collection_type, items):
+        deadline = self.expirations.get(key)
+
+        operations = [["SET", key, [collection_type, items]]]
+
+        if deadline is not None:
+            operations.append(["EXPIRE", key, deadline])
+
+        self.write(operations)
 
     # Set the value for a key.
     # Saves the operation to persistent storage and applies it to the index.
@@ -75,6 +99,7 @@ class Database:
 
     # Remove an existing key.
     def delete(self, key):
+
         if not self.exists(key):
             return False
 
@@ -106,6 +131,7 @@ class Database:
 
     # Assign an expiration deadline to an existing key.
     def expire(self, key, seconds):
+
         if not self.exists(key):
             return False
 
@@ -118,6 +144,7 @@ class Database:
 
     # Return the remaining lifetime of a key.
     def ttl(self, key):
+
         if not self.exists(key):
             return -2
 
@@ -154,6 +181,7 @@ class Database:
 
     # Start a transaction and preserve the original state.
     def begin(self):
+
         if self.pending_operations is not None:
             return False
 
@@ -168,6 +196,7 @@ class Database:
 
     # Permanently save all pending transaction operations.
     def commit(self):
+
         if self.pending_operations is None:
             return False
 
@@ -181,6 +210,7 @@ class Database:
 
     # Restore the database state from before the transaction.
     def abort(self):
+
         if self.pending_operations is None:
             return False
 
@@ -191,3 +221,35 @@ class Database:
         self.snapshot = None
 
         return True
+
+    # Create or update a field within a hash.
+    def hset(self, key, field, value):
+        fields = self.get_collection(key, "hash").copy()
+
+        for position, (stored_field, _) in enumerate(fields):
+            if stored_field == field:
+                fields[position] = [field, value]
+                self.write_collection(key, "hash", fields)
+
+                return 0
+
+        fields.append([field, value])
+        self.write_collection(key, "hash", fields)
+
+        return 1
+
+    # Retrieve a specific field from a hash.
+    def hget(self, key, field):
+        fields = self.get_collection(key, "hash")
+
+        for stored_field, value in fields:
+            if stored_field == field:
+                return value
+
+        return None
+
+    # Retrieve every field-value pair from a hash.
+    def hgetall(self, key):
+        fields = self.get_collection(key, "hash")
+
+        return [(field, value) for field, value in fields]

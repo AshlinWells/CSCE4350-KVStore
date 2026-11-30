@@ -12,6 +12,7 @@ from database import Database
 # Create database object.
 # Automatically intializes storage and recovers previously saved data.
 def main():
+
     database = Database()
 
     # Read input.
@@ -23,6 +24,7 @@ def main():
 
         except ValueError:
             print("ERROR invalid input", flush=True)
+
             continue
 
         if not parts:
@@ -37,45 +39,60 @@ def main():
         # Two arguments:key and value.
         if command == "SET" and len(args) == 2:
             database.set(args[0], args[1])
+
             print("OK", flush=True)
 
-        # One argument: key.
+        # Retrieve a string value.
         elif command == "GET" and len(args) == 1:
             value = database.get(args[0])
-            print("" if value is None else value, flush=True)
+
+            if value is not None and not isinstance(value, str):
+                print("ERROR wrong data type", flush=True)
+
+            else:
+                print("" if value is None else value, flush=True)
 
         # Delete a key and return whether it was removed.
         elif command == "DEL" and len(args) == 1:
             deleted = database.delete(args[0])
+
             print(int(deleted), flush=True)
 
         # Check whether a key exists.
         elif command == "EXISTS" and len(args) == 1:
             exists = database.exists(args[0])
+
             print(int(exists), flush=True)
 
         # Store multiple key-value pairs.
         elif command == "MSET" and len(args) >= 2 and len(args) % 2 == 0:
             pairs = list(zip(args[::2], args[1::2]))
             database.mset(pairs)
+
             print("OK", flush=True)
 
-        # Retrieve multiple values in the requested order.
+        # Retrieve multiple string values in the requested order.
         elif command == "MGET" and len(args) >= 1:
             values = database.mget(args)
 
             for value in values:
-                print("nil" if value is None else value, flush=True)
+                print(
+                    value if isinstance(value, str) else "nil",
+                    flush=True,
+                )
 
         # Set an expiration time in seconds.
         elif command == "EXPIRE" and len(args) == 2:
             try:
                 seconds = int(args[1])
+
             except ValueError:
                 print("ERROR invalid expiration time", flush=True)
+
                 continue
 
             expired = database.expire(args[0], seconds)
+
             print(int(expired), flush=True)
 
         # Retrieve the remaining lifetime of a key.
@@ -94,6 +111,7 @@ def main():
         # Start a transaction.
         elif command == "BEGIN" and not args:
             started = database.begin()
+
             print(
                 "OK" if started else "ERROR transaction already active",
                 flush=True,
@@ -102,6 +120,7 @@ def main():
         # Commit a transaction.
         elif command == "COMMIT" and not args:
             committed = database.commit()
+
             print(
                 "OK" if committed else "ERROR no active transaction",
                 flush=True,
@@ -110,10 +129,40 @@ def main():
         # Abort a transaction.
         elif command == "ABORT" and not args:
             aborted = database.abort()
+
             print(
                 "OK" if aborted else "ERROR no active transaction",
                 flush=True,
             )
+
+        # Handle hash commands.
+        elif command in ("HSET", "HGET", "HGETALL"):
+            try:
+                if command == "HSET" and len(args) == 3:
+                    result = database.hset(args[0], args[1], args[2])
+
+                    print(result, flush=True)
+
+                elif command == "HGET" and len(args) == 2:
+                    value = database.hget(args[0], args[1])
+
+                    print("nil" if value is None else value, flush=True)
+
+                elif command == "HGETALL" and len(args) == 1:
+                    fields = database.hgetall(args[0])
+
+                    if not fields:
+                        print("", flush=True)
+
+                    for field, value in fields:
+                        print(field, flush=True)
+                        print(value, flush=True)
+
+                else:
+                    print("ERROR invalid arguments", flush=True)
+
+            except ValueError:
+                print("ERROR wrong data type", flush=True)
 
         else:
             print("ERROR invalid command or arguments", flush=True)
