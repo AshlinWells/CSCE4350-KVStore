@@ -91,6 +91,30 @@ def main():
 
             print("END", flush=True)
 
+        # Start a transaction.
+        elif command == "BEGIN" and not args:
+            started = database.begin()
+            print(
+                "OK" if started else "ERROR transaction already active",
+                flush=True,
+            )
+
+        # Commit a transaction.
+        elif command == "COMMIT" and not args:
+            committed = database.commit()
+            print(
+                "OK" if committed else "ERROR no active transaction",
+                flush=True,
+            )
+
+        # Abort a transaction.
+        elif command == "ABORT" and not args:
+            aborted = database.abort()
+            print(
+                "OK" if aborted else "ERROR no active transaction",
+                flush=True,
+            )
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 

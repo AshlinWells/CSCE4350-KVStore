@@ -19,6 +19,10 @@ class Database:
         self.expirations = Index()
         self.storage = Storage(filename)
 
+        # Transaction state.
+        self.pending_operations = None
+        self.snapshot = None
+
         for operation in self.storage.replay():
             self.apply(operation)
 
@@ -42,12 +46,22 @@ class Database:
         else:
             raise ValueError(f"Unknown log operation: {command}")
 
+    # Persist immediately unless a transaction is active.
+    def write(self, operations):
+        if self.pending_operations is None:
+            self.storage.append(operations)
+
+        else:
+            self.pending_operations.extend(operations)
+
+        for operation in operations:
+            self.apply(operation)
+
     # Set the value for a key.
     # Saves the operation to persistent storage and applies it to the index.
     def set(self, key, value):
         operation = ["SET", key, value]
-        self.storage.append([operation])
-        self.apply(operation)
+        self.write([operation])
 
     # Retrieve the value if the key has not expired.
     def get(self, key):
@@ -59,14 +73,13 @@ class Database:
         self.check_expiration(key)
         return self.index.exists(key)
 
-    # Persist a deletion before removing the key from memory.
+    # Remove an existing key.
     def delete(self, key):
         if not self.exists(key):
             return False
 
         operation = ["DEL", key, None]
-        self.storage.append([operation])
-        self.apply(operation)
+        self.write([operation])
 
         return True
 
@@ -77,10 +90,7 @@ class Database:
         for key, value in pairs:
             operations.append(["SET", key, value])
 
-        self.storage.append(operations)
-
-        for operation in operations:
-            self.apply(operation)
+        self.write(operations)
 
     # Retrieve multiple values in the requested order.
     def mget(self, keys):
@@ -102,8 +112,7 @@ class Database:
         deadline = time.time() + seconds
         operation = ["EXPIRE", key, deadline]
 
-        self.storage.append([operation])
-        self.apply(operation)
+        self.write([operation])
 
         return True
 
@@ -142,3 +151,43 @@ class Database:
             results.append(key)
 
         return sorted(results)
+
+    # Start a transaction and preserve the original state.
+    def begin(self):
+        if self.pending_operations is not None:
+            return False
+
+        self.snapshot = (
+            self.index.entries.copy(),
+            self.expirations.entries.copy(),
+        )
+
+        self.pending_operations = []
+
+        return True
+
+    # Permanently save all pending transaction operations.
+    def commit(self):
+        if self.pending_operations is None:
+            return False
+
+        if self.pending_operations:
+            self.storage.append(self.pending_operations)
+
+        self.pending_operations = None
+        self.snapshot = None
+
+        return True
+
+    # Restore the database state from before the transaction.
+    def abort(self):
+        if self.pending_operations is None:
+            return False
+
+        self.index.entries = self.snapshot[0]
+        self.expirations.entries = self.snapshot[1]
+
+        self.pending_operations = None
+        self.snapshot = None
+
+        return True
