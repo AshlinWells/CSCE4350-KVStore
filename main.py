@@ -85,13 +85,11 @@ def main():
         elif command == "EXPIRE" and len(args) == 2:
             try:
                 seconds = int(args[1])
+                expired = database.expire(args[0], seconds)
 
-            except ValueError:
+            except (ValueError, OverflowError):
                 print("ERROR invalid expiration time", flush=True)
-
                 continue
-
-            expired = database.expire(args[0], seconds)
 
             print(int(expired), flush=True)
 
