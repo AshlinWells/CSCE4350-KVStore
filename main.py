@@ -54,6 +54,19 @@ def main():
             exists = database.exists(args[0])
             print(int(exists), flush=True)
 
+        # Store multiple key-value pairs.
+        elif command == "MSET" and len(args) >= 2 and len(args) % 2 == 0:
+            pairs = list(zip(args[::2], args[1::2]))
+            database.mset(pairs)
+            print("OK", flush=True)
+
+        # Retrieve multiple values in the requested order.
+        elif command == "MGET" and len(args) >= 1:
+            values = database.mget(args)
+
+            for value in values:
+                print("nil" if value is None else value, flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 

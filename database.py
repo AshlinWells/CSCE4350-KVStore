@@ -60,3 +60,19 @@ class Database:
         self.apply(operation)
 
         return True
+
+    # Store multiple key-value pairs in a single batch.
+    def mset(self, pairs):
+        operations = []
+
+        for key, value in pairs:
+            operations.append(["SET", key, value])
+
+        self.storage.append(operations)
+
+        for operation in operations:
+            self.apply(operation)
+
+    # Retrieve multiple values in the requested order.
+    def mget(self, keys):
+        return [self.get(key) for key in keys]
