@@ -253,3 +253,61 @@ class Database:
         fields = self.get_collection(key, "hash")
 
         return [(field, value) for field, value in fields]
+
+    # Insert values at the beginning of a list.
+    def lpush(self, key, values):
+        items = self.get_collection(key, "list").copy()
+
+        for value in values:
+            items.insert(0, value)
+
+        self.write_collection(key, "list", items)
+
+        return len(items)
+
+    # Append values to the end of a list.
+    def rpush(self, key, values):
+        items = self.get_collection(key, "list").copy()
+
+        items.extend(values)
+        self.write_collection(key, "list", items)
+
+        return len(items)
+
+    # Retrieve items within an inclusive index range.
+    def lrange(self, key, start, end):
+        items = self.get_collection(key, "list")
+        length = len(items)
+
+        # Convert negative indexes.
+        if start < 0:
+            start += length
+
+        if end < 0:
+            end += length
+
+        # Restrict indexes to valid boundaries.
+        start = max(0, start)
+        end = min(length - 1, end)
+
+        if start > end:
+            return []
+
+        return items[start : end + 1]
+
+    # Remove and return the first item in a list.
+    def lpop(self, key):
+        items = self.get_collection(key, "list").copy()
+
+        if not items:
+            return None
+
+        value = items.pop(0)
+
+        if items:
+            self.write_collection(key, "list", items)
+        
+        else:
+            self.delete(key)
+
+        return value

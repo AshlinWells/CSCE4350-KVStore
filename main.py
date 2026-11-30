@@ -164,6 +164,48 @@ def main():
             except ValueError:
                 print("ERROR wrong data type", flush=True)
 
+        # Handle list commands.
+        elif command in ("LPUSH", "RPUSH", "LRANGE", "LPOP"):
+            try:
+                if command == "LPUSH" and len(args) >= 2:
+                    result = database.lpush(args[0], args[1:])
+
+                    print(result, flush=True)
+
+                elif command == "RPUSH" and len(args) >= 2:
+                    result = database.rpush(args[0], args[1:])
+
+                    print(result, flush=True)
+
+                elif command == "LRANGE" and len(args) == 3:
+                    try:
+                        start = int(args[1])
+                        end = int(args[2])
+
+                    except ValueError:
+                        print("ERROR invalid index", flush=True)
+
+                        continue
+
+                    items = database.lrange(args[0], start, end)
+
+                    if not items:
+                        print("", flush=True)
+
+                    for item in items:
+                        print(item, flush=True)
+
+                elif command == "LPOP" and len(args) == 1:
+                    value = database.lpop(args[0])
+
+                    print("nil" if value is None else value, flush=True)
+
+                else:
+                    print("ERROR invalid arguments", flush=True)
+
+            except ValueError:
+                print("ERROR wrong data type", flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 
