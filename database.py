@@ -33,6 +33,7 @@ class Database:
 
         if command == "SET":
             self.index.set(key, value)
+
             self.expirations.delete(key)
 
         elif command == "DEL":
@@ -41,6 +42,10 @@ class Database:
 
         elif command == "EXPIRE":
             self.expirations.set(key, value)
+
+        elif command == "FLUSHDB":
+            self.index.clear()
+            self.expirations.clear()
 
         # Generate exception for unsupported operations.
         else:
@@ -347,3 +352,8 @@ class Database:
     def decr(self, key):
 
         return self.change_counter(key, -1)
+
+    # Remove all keys and expiration records.
+    def flushdb(self):
+        operation = ["FLUSHDB", None, None]
+        self.write([operation])

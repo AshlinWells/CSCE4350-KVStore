@@ -219,6 +219,11 @@ def main():
             except ValueError:
                 print("ERROR value is not an integer", flush=True)
 
+        # Remove all keys from the database.
+        elif command == "FLUSHDB" and not args:
+            database.flushdb()
+            print("OK", flush=True)
+
         else:
             print("ERROR invalid command or arguments", flush=True)
 

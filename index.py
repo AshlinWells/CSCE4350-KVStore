@@ -57,3 +57,7 @@ class Index:
     def keys(self):
 
         return [key for key, _ in self.entries]
+
+    # Remove all entries from the index.
+    def clear(self):
+        self.entries.clear()
