@@ -3,9 +3,11 @@
 
 import math
 import time
+from pathlib import Path
+from typing import Any
 
-from index import Index
-from storage import Storage
+from index import Index, Value
+from storage import Operation, Storage
 
 
 # When object is created, it initializes an empty index,
@@ -14,7 +16,7 @@ from storage import Storage
 class Database:
     """Coordinates the in-memory index and persistent log."""
 
-    def __init__(self, filename="data.db"):
+    def __init__(self, filename: str | Path = "data.db") -> None:
         self.index = Index()
         self.expirations = Index()
         self.storage = Storage(filename)
@@ -26,7 +28,7 @@ class Database:
         for operation in self.storage.replay():
             self.apply(operation)
 
-    def apply(self, operation):
+    def apply(self, operation: Operation) -> None:
 
         # Unpack the operation into its components.
         command, key, value = operation
@@ -52,7 +54,8 @@ class Database:
             raise ValueError(f"Unknown log operation: {command}")
 
     # Persist immediately unless a transaction is active.
-    def write(self, operations):
+
+    def write(self, operations: list[Operation]) -> None:
 
         if self.pending_operations is None:
             self.storage.append(operations)
@@ -64,7 +67,7 @@ class Database:
             self.apply(operation)
 
     # Retrieve a collection and validate its data type.
-    def get_collection(self, key, collection_type):
+    def get_collection(self, key: str, collection_type: str) -> list[Any]:
         value = self.get(key)
 
         if value is None:
@@ -76,7 +79,9 @@ class Database:
         return value[1]
 
     # Save a collection while preserving its expiration deadline.
-    def write_collection(self, key, collection_type, items):
+    def write_collection(
+        self, key: str, collection_type: str, items: list[Any]
+    ) -> None:
         deadline = self.expirations.get(key)
 
         operations = [["SET", key, [collection_type, items]]]
@@ -88,22 +93,22 @@ class Database:
 
     # Set the value for a key.
     # Saves the operation to persistent storage and applies it to the index.
-    def set(self, key, value):
+    def set(self, key: str, value: str) -> None:
         operation = ["SET", key, value]
         self.write([operation])
 
     # Retrieve the value if the key has not expired.
-    def get(self, key):
+    def get(self, key: str) -> Value | None:
         self.check_expiration(key)
         return self.index.get(key)
 
     # Check whether an unexpired key exists.
-    def exists(self, key):
+    def exists(self, key: str) -> bool:
         self.check_expiration(key)
         return self.index.exists(key)
 
     # Remove an existing key.
-    def delete(self, key):
+    def delete(self, key: str) -> bool:
 
         if not self.exists(key):
             return False
@@ -114,7 +119,7 @@ class Database:
         return True
 
     # Store multiple key-value pairs in a single batch.
-    def mset(self, pairs):
+    def mset(self, pairs: list[tuple[str, str]]) -> None:
         operations = []
 
         for key, value in pairs:
@@ -123,11 +128,11 @@ class Database:
         self.write(operations)
 
     # Retrieve multiple values in the requested order.
-    def mget(self, keys):
+    def mget(self, keys: list[str]) -> list[Value | None]:
         return [self.get(key) for key in keys]
 
     # Remove expired keys when they are accessed.
-    def check_expiration(self, key):
+    def check_expiration(self, key: str) -> None:
         deadline = self.expirations.get(key)
 
         if deadline is not None and time.time() >= deadline:
@@ -135,7 +140,7 @@ class Database:
             self.expirations.delete(key)
 
     # Assign an expiration deadline to an existing key.
-    def expire(self, key, seconds):
+    def expire(self, key: str, seconds: int) -> bool:
 
         if not self.exists(key):
             return False
@@ -148,7 +153,7 @@ class Database:
         return True
 
     # Return the remaining lifetime of a key.
-    def ttl(self, key):
+    def ttl(self, key: str) -> int:
 
         if not self.exists(key):
             return -2
@@ -167,7 +172,7 @@ class Database:
         return math.ceil(remaining)
 
     # Retrieve unexpired keys within an inclusive range.
-    def range_keys(self, start, end):
+    def range_keys(self, start: str, end: str) -> list[str]:
         results = []
 
         for key in self.index.keys():
@@ -185,7 +190,7 @@ class Database:
         return sorted(results)
 
     # Start a transaction and preserve the original state.
-    def begin(self):
+    def begin(self) -> bool:
 
         if self.pending_operations is not None:
             return False
@@ -200,7 +205,7 @@ class Database:
         return True
 
     # Permanently save all pending transaction operations.
-    def commit(self):
+    def commit(self) -> bool:
 
         if self.pending_operations is None:
             return False
@@ -214,7 +219,7 @@ class Database:
         return True
 
     # Restore the database state from before the transaction.
-    def abort(self):
+    def abort(self) -> bool:
 
         if self.pending_operations is None:
             return False
@@ -228,7 +233,7 @@ class Database:
         return True
 
     # Create or update a field within a hash.
-    def hset(self, key, field, value):
+    def hset(self, key: str, field: str, value: str) -> int:
         fields = self.get_collection(key, "hash").copy()
 
         for position, (stored_field, _) in enumerate(fields):
@@ -244,7 +249,7 @@ class Database:
         return 1
 
     # Retrieve a specific field from a hash.
-    def hget(self, key, field):
+    def hget(self, key: str, field: str) -> str | None:
         fields = self.get_collection(key, "hash")
 
         for stored_field, value in fields:
@@ -254,13 +259,13 @@ class Database:
         return None
 
     # Retrieve every field-value pair from a hash.
-    def hgetall(self, key):
+    def hgetall(self, key: str) -> list[tuple[str, str]]:
         fields = self.get_collection(key, "hash")
 
         return [(field, value) for field, value in fields]
 
     # Insert values at the beginning of a list.
-    def lpush(self, key, values):
+    def lpush(self, key: str, values: list[str]) -> int:
         items = self.get_collection(key, "list").copy()
 
         for value in values:
@@ -271,7 +276,7 @@ class Database:
         return len(items)
 
     # Append values to the end of a list.
-    def rpush(self, key, values):
+    def rpush(self, key: str, values: list[str]) -> int:
         items = self.get_collection(key, "list").copy()
 
         items.extend(values)
@@ -280,7 +285,7 @@ class Database:
         return len(items)
 
     # Retrieve items within an inclusive index range.
-    def lrange(self, key, start, end):
+    def lrange(self, key: str, start: int, end: int) -> list[str]:
         items = self.get_collection(key, "list")
         length = len(items)
 
@@ -301,7 +306,7 @@ class Database:
         return items[start : end + 1]
 
     # Remove and return the first item in a list.
-    def lpop(self, key):
+    def lpop(self, key: str) -> str | None:
         items = self.get_collection(key, "list").copy()
 
         if not items:
@@ -318,7 +323,7 @@ class Database:
         return value
 
     # Change an integer value by the specified amount.
-    def change_counter(self, key, amount):
+    def change_counter(self, key: str, amount: int) -> int:
         value = self.get(key)
 
         if value is None:
@@ -344,16 +349,16 @@ class Database:
         return number
 
     # Increase a counter by one.
-    def incr(self, key):
+    def incr(self, key: str) -> int:
 
         return self.change_counter(key, 1)
 
     # Decrease a counter by one.
-    def decr(self, key):
+    def decr(self, key: str) -> int:
 
         return self.change_counter(key, -1)
 
     # Remove all keys and expiration records.
-    def flushdb(self):
+    def flushdb(self) -> None:
         operation = ["FLUSHDB", None, None]
         self.write([operation])

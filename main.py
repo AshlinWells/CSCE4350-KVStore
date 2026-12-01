@@ -1,4 +1,4 @@
-# main.py recieves commands and returns the results.
+# main.py receives commands and returns the results.
 # Provides command line interface between the user, Gradebot,
 # and the database engine.
 
@@ -10,8 +10,8 @@ from database import Database
 
 
 # Create database object.
-# Automatically intializes storage and recovers previously saved data.
-def main():
+# Automatically initializes storage and recovers previously saved data.
+def main() -> None:
 
     database = Database()
 

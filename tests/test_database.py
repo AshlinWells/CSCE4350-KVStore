@@ -10,17 +10,17 @@ from database import Database
 
 class TestDatabase(unittest.TestCase):
     # Create an isolated database before each test.
-    def setUp(self):
+    def setUp(self) -> None:
         self.directory = tempfile.TemporaryDirectory()
         self.filename = Path(self.directory.name) / "test.db"
         self.database = Database(self.filename)
 
     # Remove temporary test files after each test.
-    def tearDown(self):
+    def tearDown(self) -> None:
         self.directory.cleanup()
 
     # Test basic insertion and retrieval.
-    def test_set_get(self):
+    def test_set_get(self) -> None:
         self.database.set("pet", "dog")
         self.assertEqual(self.database.get("pet"), "dog")
 
@@ -30,7 +30,7 @@ class TestDatabase(unittest.TestCase):
         self.assertIsNone(self.database.get("missing"))
 
     # Test key deletion and existence.
-    def test_delete_exists(self):
+    def test_delete_exists(self) -> None:
         self.database.set("pet", "dog")
 
         self.assertTrue(self.database.exists("pet"))

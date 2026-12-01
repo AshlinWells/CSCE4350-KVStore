@@ -1,10 +1,14 @@
-# storage.py permanantly saves and recovers data
-# Allows data to be recovered after restrarting or crashing.
+# storage.py permanently saves and recovers data
+# Allows data to be recovered after restarting or crashing.
 
 
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
+
+type Operation = list[Any]
 
 
 # Constructor
@@ -12,13 +16,13 @@ class Storage:
     """Durable append-only log with one operation batch per line."""
 
     # Set default parameter
-    def __init__(self, filename="data.db"):
+    def __init__(self, filename: str | Path = "data.db") -> None:
 
         # Create file path object.
         self.path = Path(filename)
         self.path.touch(exist_ok=True)
 
-    def append(self, operations):
+    def append(self, operations: list[Operation]) -> None:
 
         # Convert text to bytes.
         record = json.dumps(operations).encode("utf-8") + b"\n"
@@ -28,7 +32,7 @@ class Storage:
             file.flush()
             os.fsync(file.fileno())
 
-    def replay(self):
+    def replay(self) -> Iterator[Operation]:
         with self.path.open("r+b") as file:
             while True:
                 start = file.tell()
