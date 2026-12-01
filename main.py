@@ -2,7 +2,6 @@
 # Provides command line interface between the user, Gradebot,
 # and the database engine.
 
-
 import shlex
 import sys
 
@@ -12,6 +11,12 @@ from database import Database
 # Create database object.
 # Automatically initializes storage and recovers previously saved data.
 def main() -> None:
+    """Read commands from standard input and print results to standard output.
+    Recover the database at startup, validate arguments, and flush each
+    response for interactive use and automated testing.
+    Process commands until EXIT is received or the input stream closes.
+    Uncommitted transaction changes are not persisted when the program exits.
+    """
 
     database = Database()
 
@@ -19,6 +24,7 @@ def main() -> None:
     for line in sys.stdin:
         # Parsing commands.
         # Prevents malformed input from crashing the program.
+
         try:
             parts = shlex.split(line)
 
@@ -89,6 +95,7 @@ def main() -> None:
 
             except (ValueError, OverflowError):
                 print("ERROR invalid expiration time", flush=True)
+
                 continue
 
             print(int(expired), flush=True)
